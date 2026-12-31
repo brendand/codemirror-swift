@@ -73,6 +73,13 @@ var baseTheme = EditorView.baseTheme({
     "&dark": {
         "color-scheme": "dark",
     },
+    // Give the types a different colour from the names. The selected row keeps its own text colour, so it's easy to read.
+    "&light .cm-tooltip-autocomplete li:not([aria-selected]) .cm-completionDetail": {
+        color: "#0b7285",
+    },
+    "&dark .cm-tooltip-autocomplete li:not([aria-selected]) .cm-completionDetail": {
+        color: "#6fd3c7",
+    },
     // Show a suggestion's description in its own section below the list, instead of in a box beside it.
     ".cm-tooltip-autocomplete > .cm-tooltip.cm-completionInfo": {
         position: "static",

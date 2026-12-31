@@ -81,8 +81,6 @@ var baseTheme = EditorView.baseTheme({
         width: 0,
         minWidth: "100%",
         maxWidth: "none",
-        // Leave room for two lines, so that the menu doesn't change size for most suggestions.
-        minHeight: "calc(2.7em + 13px)",
         padding: "6px 9px",
         border: "none",
         borderTop: "1px solid",

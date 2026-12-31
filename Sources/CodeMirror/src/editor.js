@@ -73,12 +73,62 @@ var baseTheme = EditorView.baseTheme({
     "&dark": {
         "color-scheme": "dark",
     },
+    // Show what kind of suggestion each one is with a letter in a coloured square, as Xcode does.
+    ".cm-tooltip.cm-tooltip-autocomplete > ul[role=listbox]": {
+        // Half of the last row shows, so you can tell that there are more.
+        maxHeight: "calc(6.5 * (1.4em + 4px))",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li[role=option]": {
+        padding: "2px 6px",
+        lineHeight: 1.4,
+    },
+    ".cm-tooltip-autocomplete .cm-completionIcon": {
+        boxSizing: "border-box",
+        width: "1.5em",
+        height: "1.5em",
+        // The negative margins stop the square from making the row taller.
+        margin: "-0.3em 0.6em -0.3em 0",
+        position: "relative",
+        top: "-0.1em",
+        padding: 0,
+        borderRadius: "0.3em",
+        backgroundColor: "#8e8e93",
+        color: "white",
+        fontFamily: "-apple-system, system-ui, sans-serif",
+        fontSize: "80%",
+        fontWeight: 600,
+        lineHeight: "1.5em",
+        verticalAlign: "middle",
+        opacity: 1,
+    },
+    // Keep a blue square visible on the blue selected row.
+    ".cm-tooltip-autocomplete li[aria-selected] .cm-completionIcon": {
+        boxShadow: "0 0 0 1px rgba(255, 255, 255, 0.7)",
+    },
+    ".cm-tooltip-autocomplete .cm-completionIcon-function": {
+        backgroundColor: "#4a7fee",
+    },
+    ".cm-tooltip-autocomplete .cm-completionIcon-property": {
+        backgroundColor: "#5fa9bd",
+        "&:after": { content: "'P'" },
+    },
+    ".cm-tooltip-autocomplete .cm-completionIcon-variable": {
+        backgroundColor: "#4fa36c",
+        "&:after": { content: "'V'" },
+    },
+    ".cm-tooltip-autocomplete .cm-completionIcon-class": {
+        backgroundColor: "#a45fd0",
+        "&:after": { content: "'C'" },
+    },
+    ".cm-tooltip-autocomplete .cm-completionIcon-keyword": {
+        "&:after": { content: "'K'" },
+    },
     // Give the types a different colour from the names. The selected row keeps its own text colour, so it's easy to read.
     "&light .cm-tooltip-autocomplete li:not([aria-selected]) .cm-completionDetail": {
-        color: "#0b7285",
+        color: "#9630c8",
     },
     "&dark .cm-tooltip-autocomplete li:not([aria-selected]) .cm-completionDetail": {
-        color: "#6fd3c7",
+        color: "#dd9bff",
     },
     // Show a suggestion's description in its own section below the list, instead of in a box beside it.
     ".cm-tooltip-autocomplete > .cm-tooltip.cm-completionInfo": {

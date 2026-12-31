@@ -85,17 +85,12 @@ const theme = EditorView.baseTheme({
     // A long name wraps, because its end may be what tells it apart from another field.
     whiteSpace: "normal",
     overflowWrap: "anywhere",
-    // Small enough that a line with a token is as tall as the others.
-    fontSize: "92%",
+    // Less than the code's line height, so that there's a gap between tokens on lines next to each other.
     lineHeight: 1.25,
-    // The margins stop the padding of a line from adding to its height.
-    marginTop: "-2px",
-    marginBottom: "-2px",
     marginLeft: "1px",
     marginRight: "1px",
     padding: "0 0.5em",
     borderRadius: "0.4em",
-    fontFamily: "-apple-system, system-ui, sans-serif",
     cursor: "default",
   },
   "&light .cm-fieldToken": {

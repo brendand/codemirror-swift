@@ -2,7 +2,7 @@ import * as CodeMirror from "codemirror";
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { TypedCompletions } from "./typedCompletions.mjs";
 import {EditorState, Compartment} from "@codemirror/state";
-import {EditorView} from "@codemirror/view";
+import {EditorView, repositionTooltips} from "@codemirror/view";
 import {basicSetup} from "codemirror";
 import { indentWithTab } from "@codemirror/commands";
 import { html } from "@codemirror/lang-html";
@@ -43,6 +43,7 @@ import {
   autocompletion,
   closeBracketsKeymap,
   completionKeymap,
+  selectedCompletion,
   snippetCompletion,
 } from "@codemirror/autocomplete";
 
@@ -72,6 +73,34 @@ var baseTheme = EditorView.baseTheme({
     "&dark": {
         "color-scheme": "dark",
     },
+    // Show a suggestion's description in its own section below the list, instead of in a box beside it.
+    ".cm-tooltip-autocomplete > .cm-tooltip.cm-completionInfo": {
+        position: "static",
+        boxSizing: "border-box",
+        // Wrap the text to the width of the list, so that a long description doesn't make the menu wider.
+        width: 0,
+        minWidth: "100%",
+        maxWidth: "none",
+        // Leave room for two lines, so that the menu doesn't change size for most suggestions.
+        minHeight: "calc(2.7em + 13px)",
+        padding: "6px 9px",
+        border: "none",
+        borderTop: "1px solid",
+        fontFamily: "-apple-system, system-ui, sans-serif",
+        fontSize: "0.95em",
+        lineHeight: 1.35,
+        whiteSpace: "normal",
+    },
+    "&light .cm-tooltip-autocomplete > .cm-tooltip.cm-completionInfo": {
+        borderTopColor: "#b4bcc8",
+        backgroundColor: "#e6ecf4",
+        color: "#333",
+    },
+    "&dark .cm-tooltip-autocomplete > .cm-tooltip.cm-completionInfo": {
+        borderTopColor: "#727b8a",
+        backgroundColor: "#22262d",
+        color: "#d5d9e0",
+    },
 });
 
 var completions = new TypedCompletions();
@@ -97,6 +126,13 @@ const myCustomCompletions = javascriptLanguage.data.of({
     autocomplete: customCompletions
 });
 
+// The menu's height depends on the description, so place it again to keep it off the line being typed.
+const completionMenuPlacement = EditorView.updateListener.of((update) => {
+  if (selectedCompletion(update.state) !== selectedCompletion(update.startState)) {
+    repositionTooltips(update.view);
+  }
+});
+
 const initialExtensions = [
       lineNumbers(),
       highlightActiveLineGutter(),
@@ -110,6 +146,7 @@ const initialExtensions = [
       bracketMatching(),
       closeBrackets(),
       myCustomCompletions,
+      completionMenuPlacement,
       autocompletion({
          activateOnTyping: true,
          closeOnBlur: false,

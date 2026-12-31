@@ -1,6 +1,7 @@
 import * as CodeMirror from "codemirror";
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { TypedCompletions } from "./typedCompletions.mjs";
+import { fieldTokens, setFields } from "./fieldTokens.mjs";
 import {EditorState, Compartment} from "@codemirror/state";
 import {EditorView, repositionTooltips} from "@codemirror/view";
 import {basicSetup} from "codemirror";
@@ -202,6 +203,7 @@ const initialExtensions = [
       closeBrackets(),
       myCustomCompletions,
       completionMenuPlacement,
+      fieldTokens,
       autocompletion({
          activateOnTyping: true,
          closeOnBlur: false,
@@ -370,6 +372,11 @@ function setCompletions(comps, snippets) {
   completions = new TypedCompletions(all);
 }
 
+// Shows the IDs of these fields as tokens with their names. See fieldTokens.mjs.
+function setFieldTokens(fields) {
+  setFields(editorView, fields);
+}
+
 const timer = setInterval(() => {
     editorView.focus();
     if(editorView.hasFocus) clearInterval(timer);
@@ -388,5 +395,6 @@ export {
   goToLine,
   setLineWrapping,
   setCompletions,
+  setFieldTokens,
   editorView,
 };

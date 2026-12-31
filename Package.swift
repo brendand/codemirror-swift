@@ -23,6 +23,7 @@ let package = Package(
             exclude: [
                 "src/node_modules",
                 "src/editor.js",
+                "src/fieldTokens.mjs",
                 "src/typedCompletions.mjs",
                 "src/typedCompletions.test.mjs",
                 "src/rollup.config.js",

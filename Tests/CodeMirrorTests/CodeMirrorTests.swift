@@ -16,8 +16,95 @@ final class CodeMirrorTests: XCTestCase {
         XCTAssertEqual(labels, ["fetchForms()"])
     }
 
-    /// Types the code in a real editor and returns what the completion menu shows.
-    private func menu(for code: String) async throws -> [String] {
+    func testFieldIDsShowAsTokensWithoutChangingTheCode() async throws {
+        let code = "let id = 'fld-1';\nrecord.getFieldValue(\"fld-2\"); // 'fld-unknown' fld-1"
+        let result = try await tokens(in: code, script: "")
+        XCTAssertEqual(result.tokens, ["App Category", "Name"])
+        XCTAssertEqual(result.code, code)
+    }
+
+    func testDeleteRemovesAWholeToken() async throws {
+        let result = try await tokens(in: "f('fld-1');", script: "view.dispatch({ selection: { anchor: 9 } }); press('Backspace', 8);")
+        XCTAssertEqual(result.code, "f();")
+        let forward = try await tokens(in: "f('fld-1');", script: "view.dispatch({ selection: { anchor: 2 } }); press('Delete', 46);")
+        XCTAssertEqual(forward.code, "f();")
+        let undone = try await tokens(in: "f('fld-1');", script: """
+            view.dispatch({ selection: { anchor: 9 } }); press('Backspace', 8);
+            const isMac = /Mac/.test(navigator.platform);
+            press('z', 90, isMac ? { metaKey: true } : { ctrlKey: true });
+            """)
+        XCTAssertEqual(undone.code, "f('fld-1');")
+        XCTAssertEqual(undone.tokens, ["App Category"])
+    }
+
+    func testTheCursorStepsOverAToken() async throws {
+        let result = try await tokens(in: "f('fld-1');", script: "view.dispatch({ selection: { anchor: 2 } }); press('ArrowRight', 39);")
+        XCTAssertEqual(result.selection, [9, 9])
+    }
+
+    func testClickingATokenSelectsIt() async throws {
+        let result = try await tokens(in: "f('fld-1');", script: """
+            const token = document.querySelector('.cm-fieldToken');
+            const { x, y, width, height } = token.getBoundingClientRect();
+            for (const type of ['mousedown', 'mouseup', 'click']) {
+                (document.querySelector('.cm-fieldToken')).dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1, clientX: x + width / 2, clientY: y + height / 2 }));
+            }
+            """)
+        XCTAssertEqual(result.selection, [2, 9])
+        XCTAssertEqual(result.selectedTokens, 1)
+    }
+
+    func testInsertedAndRenamedFieldsShowTheirNames() async throws {
+        let inserted = try await tokens(in: "", script: "CodeMirror.insertContent(\"var a_id = 'fld-1';\");")
+        XCTAssertEqual(inserted.tokens, ["App Category"])
+        let renamed = try await tokens(in: "'fld-1'", script: "CodeMirror.setFieldTokens([{ id: 'fld-1', name: 'Kind' }]);")
+        XCTAssertEqual(renamed.tokens, ["Kind"])
+    }
+
+    private struct TokenResult {
+        let code: String
+        let tokens: [String]
+        let selection: [Int]
+        let selectedTokens: Int
+    }
+
+    /// Shows the code in a real editor, runs the script, and returns what the editor has then.
+    private func tokens(in code: String, script: String) async throws -> TokenResult {
+        let (view, webview) = try await editor()
+        view.setLanguage("javascript")
+        view.setFieldTokens([
+            ["id": "fld-1", "name": "App Category", "detail": "Form: Apps"],
+            ["id": "fld-2", "name": "Name"],
+        ])
+        // The names must still be there after the code is replaced.
+        view.setContent(code)
+        let result = try await webview.callAsyncJavaScript("""
+            const view = CodeMirror.editorView;
+            const wait = () => new Promise((resolve) => setTimeout(resolve, 150));
+            const press = (key, keyCode, modifiers) => view.contentDOM.dispatchEvent(
+                new KeyboardEvent('keydown', { key, keyCode, bubbles: true, cancelable: true, ...modifiers }));
+            await wait();
+            \(script)
+            await wait();
+            const { from, to } = view.state.selection.main;
+            return {
+                code: view.state.doc.toString(),
+                tokens: [...document.querySelectorAll('.cm-fieldToken')].map((token) => token.textContent),
+                selection: [from, to],
+                selectedTokens: document.querySelectorAll('.cm-fieldToken-selected').length,
+            };
+            """, contentWorld: .page)
+        let values = try XCTUnwrap(result as? [String: Any])
+        return TokenResult(
+            code: try XCTUnwrap(values["code"] as? String),
+            tokens: try XCTUnwrap(values["tokens"] as? [String]),
+            selection: try XCTUnwrap(values["selection"] as? [Int]),
+            selectedTokens: try XCTUnwrap(values["selectedTokens"] as? Int)
+        )
+    }
+
+    /// A real editor that has finished loading.
+    private func editor() async throws -> (CodeMirrorWebView, WKWebView) {
         let view = CodeMirrorWebView(frame: CGRect(x: 0, y: 0, width: 600, height: 400))
         let webview = try XCTUnwrap(view.subviews.compactMap { $0 as? WKWebView }.first)
         // Outside an app, the web view can only read the editor's script if it's given access to its folder.
@@ -29,6 +116,12 @@ final class CodeMirrorTests: XCTestCase {
             isReady = try await webview.evaluateJavaScript("typeof CodeMirror !== 'undefined'") as? Bool ?? false
         }
         XCTAssertTrue(isReady, "The editor didn't load")
+        return (view, webview)
+    }
+
+    /// Types the code in a real editor and returns what the completion menu shows.
+    private func menu(for code: String) async throws -> [String] {
+        let (view, webview) = try await editor()
         view.setCompletions(
             [
                 ["label": "form", "type": "variable", "returns": "Form"],

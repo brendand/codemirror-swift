@@ -165,6 +165,17 @@ public final class CodeMirrorWebView: NativeView {
         )
     }
     
+    /// Shows quoted field IDs in the code as tokens with the fields' names. The code itself keeps the IDs.
+    /// - Parameter fields: An `id` and a `name` for each field, and optionally a `detail` for the token's tooltip.
+    public func setFieldTokens(_ fields: [[String: String]]) {
+        queueJavascriptFunction(
+            JavascriptFunction(
+                functionString: "CodeMirror.setFieldTokens(fields)",
+                args: ["fields": fields]
+            )
+        )
+    }
+
     private func commonInit() {
         #if os(macOS)
         webview.allowsMagnification = false

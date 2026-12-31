@@ -1,5 +1,6 @@
 import * as CodeMirror from "codemirror";
-import { javascript, javascriptLanguage, scopeCompletionSource } from "@codemirror/lang-javascript";
+import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
+import { TypedCompletions } from "./typedCompletions.mjs";
 import {EditorState, Compartment} from "@codemirror/state";
 import {EditorView} from "@codemirror/view";
 import {basicSetup} from "codemirror";
@@ -73,8 +74,7 @@ var baseTheme = EditorView.baseTheme({
     },
 });
 
-var completions = [
-];
+var completions = new TypedCompletions();
 
 const ignoredCompletionNodeNames = [
   "String",
@@ -90,27 +90,12 @@ function isCompletionIgnored(context) {
 }
 
 function customCompletions(context) {
-  const word = context.matchBefore(/\w*/);
-
-  if (!word || (word.from === word.to && !context.explicit)) return null;
-
-  if (isCompletionIgnored(context)) return null;
-
-  return {
-    from: word.from,
-    options: completions,
-  };
+  return isCompletionIgnored(context) ? null : completions.complete(context);
 }
 
 const myCustomCompletions = javascriptLanguage.data.of({
     autocomplete: customCompletions
 });
-
-const scopeCompletionSourceForWindow = scopeCompletionSource(window);
-
-const scopeCompletions = javascriptLanguage.data.of({
-autocomplete: (context) => isCompletionIgnored(context) ? null : scopeCompletionSourceForWindow(context)
-})
 
 const initialExtensions = [
       lineNumbers(),
@@ -124,7 +109,6 @@ const initialExtensions = [
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       bracketMatching(),
       closeBrackets(),
-      scopeCompletions,
       myCustomCompletions,
       autocompletion({
          activateOnTyping: true,
@@ -283,21 +267,16 @@ function setLineWrapping(enabled) {
   });
 }
 
+// See typedCompletions.mjs for the keys that group the completions by type.
 function setCompletions(comps, snippets) {
-    completions = comps;
-    
-    if (snippets != undefined) {
-        for (var snippet of snippets) {
-            for (var key in snippet) {
-                let completion = snippetCompletion(key, snippet[key]);
-                completions.push(completion);
-            }
-        }
+  const all = [...comps];
+  for (const snippet of snippets ?? []) {
+    for (const key in snippet) {
+      all.push(snippetCompletion(key, snippet[key]));
     }
-    
-    customCompletions(completions)
+  }
+  completions = new TypedCompletions(all);
 }
-
 
 const timer = setInterval(() => {
     editorView.focus();

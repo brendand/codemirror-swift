@@ -1,4 +1,8 @@
 {
+  "scripts": {
+    "build": "rollup -c",
+    "test": "node --test typedCompletions.test.mjs"
+  },
   "dependencies": {
     "@babel/runtime": "^7.0.0",
     "@codemirror/lang-css": "^6.0.0",
